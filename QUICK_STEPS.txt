@@ -1,0 +1,57 @@
+═══════════════════════════════════════════════════════════
+  QUICK STEPS TO UPDATE APP WITH ANAKAPALLI DATA
+═══════════════════════════════════════════════════════════
+
+STEP 1: OPEN AWS S3
+───────────────────────────────────────────────────────────
+→ Open browser
+→ Go to: https://console.aws.amazon.com/s3/
+→ Log in
+→ Click on "familyhealth1" bucket
+
+
+STEP 2: UPLOAD FILES
+───────────────────────────────────────────────────────────
+→ Click "Upload" button (orange)
+→ Click "Add files"
+→ Go to folder: 
+  C:\Users\91630\OneDrive\Desktop\project sample\family-health-hub\s3-data
+→ Select these 4 files (hold Ctrl and click each):
+  ✓ cities.json
+  ✓ hospitals.json
+  ✓ bloodBanks.json
+  ✓ scanCenters.json
+→ Click "Open"
+→ Click "Upload" button at bottom
+→ Wait for "Upload succeeded" message
+→ Click "Close"
+
+
+STEP 3: TEST YOUR APP
+───────────────────────────────────────────────────────────
+→ Open browser: http://localhost:8081
+→ Press F5 to refresh
+→ You should see "Medical help in Anakapalli"
+→ Click "Nearby Hospitals" → Should see 3 Anakapalli hospitals
+→ Click "Blood Bank" → Should see 3 blood banks
+→ Click "Scan Centers" → Should see 3 scan centers
+→ Click "Doctor Timings" → Should see all doctors
+
+
+TROUBLESHOOTING
+───────────────────────────────────────────────────────────
+If still seeing old data:
+→ Hard refresh: Ctrl+Shift+R
+→ Clear cache: Ctrl+Shift+Delete
+
+If seeing errors:
+→ Press F12 to open console
+→ Check for CORS or 403 errors
+→ Follow FIX_CORS.md if needed
+
+
+THAT'S IT! 🎉
+───────────────────────────────────────────────────────────
+Your app now shows Anakapalli healthcare data!
+
+═══════════════════════════════════════════════════════════

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Hospitals Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2563eb; }
+        h2 { color: #1e40af; margin-top: 20px; }
+        .city-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f0f9ff;
+            border-left: 4px solid #2563eb;
+        }
+        .hospital {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+        }
+        .hospital-name {
+            font-weight: bold;
+            color: #1e40af;
+        }
+        .count {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+        .success { color: #16a34a; font-weight: bold; }
+        .error { color: #dc2626; font-weight: bold; }
+        .loading { color: #ca8a04; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #1e40af; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Test Hospitals Data from S3</h1>
+        <p>This page tests if the updated hospitals.json file is accessible from S3.</p>
+        
+        <button onclick="testHospitals()">Test Hospitals Data</button>
+        <button onclick="location.reload()">Refresh Page</button>
+        
+        <div id="status"></div>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const S3_URL = 'https://familyhealth1.s3.us-east-1.amazonaws.com/hospitals.json';
+
+        async function testHospitals() {
+            const statusDiv = document.getElementById('status');
+            const resultsDiv = document.getElementById('results');
+            
+            statusDiv.innerHTML = '<p class="loading">⏳ Loading hospitals data from S3...</p>';
+            resultsDiv.innerHTML = '';
+
+            try {
+                const response = await fetch(S3_URL);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Count hospitals per city
+                const cities = Object.keys(data);
+                let totalHospitals = 0;
+                let html = '<h2>✅ Success! Data loaded from S3</h2>';
+                
+                cities.forEach(city => {
+                    const hospitals = data[city];
+                    const count = hospitals.length;
+                    totalHospitals += count;
+                    
+                    const status = count === 5 ? '✅' : '⚠️';
+                    const statusText = count === 5 ? 'CORRECT' : `NEEDS ${5 - count} MORE`;
+                    
+                    html += `
+                        <div class="city-section">
+                            <h2>${status} ${city} <span class="count">${count} hospitals</span> ${statusText}</h2>
+                    `;
+                    
+                    hospitals.forEach((hospital, index) => {
+                        html += `
+                            <div class="hospital">
+                                <div class="hospital-name">${index + 1}. ${hospital.name}</div>
+                                <div>📍 ${hospital.address}</div>
+                                <div>📞 ${hospital.phone}</div>
+                                <div>👨‍⚕️ ${hospital.doctors.length} doctors</div>
+                                ${hospital.emergency ? '<div>🚨 Emergency Services Available</div>' : ''}
+                            </div>
+                        `;
+                    });
+                    
+                    html += '</div>';
+                });
+                
+                statusDiv.innerHTML = `
+                    <p class="success">✅ Successfully loaded hospitals data!</p>
+                    <p><strong>Total Cities:</strong> ${cities.length}</p>
+                    <p><strong>Total Hospitals:</strong> ${totalHospitals}</p>
+                    <p><strong>Expected:</strong> 15 hospitals (5 per city)</p>
+                    <p><strong>Status:</strong> ${totalHospitals === 15 ? '✅ PERFECT!' : '⚠️ Needs more hospitals'}</p>
+                `;
+                
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <p class="error">❌ Error loading data: ${error.message}</p>
+                    <p>Make sure you uploaded hospitals.json to S3!</p>
+                `;
+                resultsDiv.innerHTML = '';
+            }
+        }
+
+        // Auto-test on page load
+        window.onload = () => {
+            testHospitals();
+        };
+    </script>
+</body>
+</html>

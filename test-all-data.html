@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test All Updated Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2563eb; }
+        h2 { color: #1e40af; margin-top: 30px; }
+        h3 { color: #1e3a8a; margin-top: 20px; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f0f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+        .stat-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+        .stat-label {
+            color: #64748b;
+            margin-top: 5px;
+        }
+        .city-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f0f9ff;
+            border-left: 4px solid #2563eb;
+        }
+        .success { color: #16a34a; font-weight: bold; }
+        .error { color: #dc2626; font-weight: bold; }
+        .warning { color: #ca8a04; font-weight: bold; }
+        .loading { color: #64748b; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #1e40af; }
+        .item {
+            margin: 8px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .expected {
+            display: inline-block;
+            background: #16a34a;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .actual {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Test All Updated Data from S3</h1>
+        <p>This page tests all 4 updated JSON files from S3 bucket.</p>
+        
+        <button onclick="testAllData()">Test All Data</button>
+        <button onclick="location.reload()">Refresh Page</button>
+        
+        <div id="status"></div>
+        
+        <div class="stats" id="stats"></div>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const S3_BASE = 'https://familyhealth1.s3.us-east-1.amazonaws.com';
+        
+        const EXPECTED = {
+            hospitals: { total: 21, perCity: 7 },
+            bloodBanks: { total: 15, perCity: 5 },
+            scanCenters: { total: 15, perCity: 5 },
+            pharmacies: { total: 16, perCity: { Anakapalli: 5, Visakhapatnam: 6, Vijayawada: 6 } }
+        };
+
+        async function testAllData() {
+            const statusDiv = document.getElementById('status');
+            const statsDiv = document.getElementById('stats');
+            const resultsDiv = document.getElementById('results');
+            
+            statusDiv.innerHTML = '<p class="loading">⏳ Loading all data from S3...</p>';
+            statsDiv.innerHTML = '';
+            resultsDiv.innerHTML = '';
+
+            try {
+                // Fetch all files
+                const [hospitals, bloodBanks, scanCenters, pharmacies] = await Promise.all([
+                    fetch(`${S3_BASE}/hospitals.json`).then(r => r.json()),
+                    fetch(`${S3_BASE}/bloodBanks.json`).then(r => r.json()),
+                    fetch(`${S3_BASE}/scanCenters.json`).then(r => r.json()),
+                    fetch(`${S3_BASE}/pharmacies.json`).then(r => r.json())
+                ]);
+
+                // Count totals
+                const counts = {
+                    hospitals: countItems(hospitals),
+                    bloodBanks: countItems(bloodBanks),
+                    scanCenters: countItems(scanCenters),
+                    pharmacies: countItems(pharmacies)
+                };
+
+                // Display stats
+                displayStats(counts);
+
+                // Display detailed results
+                displayResults(hospitals, bloodBanks, scanCenters, pharmacies, counts);
+
+                // Overall status
+                const allCorrect = 
+                    counts.hospitals.total === EXPECTED.hospitals.total &&
+                    counts.bloodBanks.total === EXPECTED.bloodBanks.total &&
+                    counts.scanCenters.total === EXPECTED.scanCenters.total &&
+                    counts.pharmacies.total === EXPECTED.pharmacies.total;
+
+                if (allCorrect) {
+                    statusDiv.innerHTML = '<p class="success">✅ All data loaded successfully! All counts are correct!</p>';
+                } else {
+                    statusDiv.innerHTML = '<p class="warning">⚠️ Data loaded but some counts don\'t match expected values.</p>';
+                }
+
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <p class="error">❌ Error loading data: ${error.message}</p>
+                    <p>Make sure you uploaded all files to S3!</p>
+                `;
+            }
+        }
+
+        function countItems(data) {
+            const cities = Object.keys(data);
+            let total = 0;
+            const perCity = {};
+            
+            cities.forEach(city => {
+                const count = data[city].length;
+                perCity[city] = count;
+                total += count;
+            });
+            
+            return { total, perCity, cities };
+        }
+
+        function displayStats(counts) {
+            const statsDiv = document.getElementById('stats');
+            
+            const stats = [
+                { label: 'Hospitals', value: counts.hospitals.total, expected: EXPECTED.hospitals.total },
+                { label: 'Blood Banks', value: counts.bloodBanks.total, expected: EXPECTED.bloodBanks.total },
+                { label: 'Scan Centers', value: counts.scanCenters.total, expected: EXPECTED.scanCenters.total },
+                { label: 'Pharmacies', value: counts.pharmacies.total, expected: EXPECTED.pharmacies.total }
+            ];
+
+            statsDiv.innerHTML = stats.map(stat => {
+                const isCorrect = stat.value === stat.expected;
+                const icon = isCorrect ? '✅' : '⚠️';
+                return `
+                    <div class="stat-card">
+                        <div class="stat-number">${icon} ${stat.value}</div>
+                        <div class="stat-label">${stat.label}</div>
+                        <div style="margin-top: 10px; font-size: 12px;">
+                            Expected: ${stat.expected} | ${isCorrect ? 'CORRECT' : 'MISMATCH'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function displayResults(hospitals, bloodBanks, scanCenters, pharmacies, counts) {
+            const resultsDiv = document.getElementById('results');
+            let html = '';
+
+            // Hospitals
+            html += '<h2>🏥 Hospitals</h2>';
+            html += displayCategory(hospitals, counts.hospitals, EXPECTED.hospitals);
+
+            // Blood Banks
+            html += '<h2>🩸 Blood Banks</h2>';
+            html += displayCategory(bloodBanks, counts.bloodBanks, EXPECTED.bloodBanks);
+
+            // Scan Centers
+            html += '<h2>🔬 Scan Centers</h2>';
+            html += displayCategory(scanCenters, counts.scanCenters, EXPECTED.scanCenters);
+
+            // Pharmacies
+            html += '<h2>💊 Pharmacies</h2>';
+            html += displayCategoryPharmacies(pharmacies, counts.pharmacies);
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function displayCategory(data, counts, expected) {
+            let html = '';
+            
+            counts.cities.forEach(city => {
+                const items = data[city];
+                const count = counts.perCity[city];
+                const expectedCount = expected.perCity;
+                const isCorrect = count === expectedCount;
+                const icon = isCorrect ? '✅' : '⚠️';
+                
+                html += `
+                    <div class="city-section">
+                        <h3>${icon} ${city} 
+                            <span class="expected">Expected: ${expectedCount}</span>
+                            <span class="actual">Actual: ${count}</span>
+                        </h3>
+                `;
+                
+                items.forEach((item, index) => {
+                    html += `<div class="item">${index + 1}. ${item.name}</div>`;
+                });
+                
+                html += '</div>';
+            });
+            
+            return html;
+        }
+
+        function displayCategoryPharmacies(data, counts) {
+            let html = '';
+            
+            counts.cities.forEach(city => {
+                const items = data[city];
+                const count = counts.perCity[city];
+                const expectedCount = EXPECTED.pharmacies.perCity[city];
+                const isCorrect = count === expectedCount;
+                const icon = isCorrect ? '✅' : '⚠️';
+                
+                html += `
+                    <div class="city-section">
+                        <h3>${icon} ${city} 
+                            <span class="expected">Expected: ${expectedCount}</span>
+                            <span class="actual">Actual: ${count}</span>
+                        </h3>
+                `;
+                
+                items.forEach((item, index) => {
+                    const badge = item.is24Hours ? ' 🕐 24 Hours' : '';
+                    html += `<div class="item">${index + 1}. ${item.name}${badge}</div>`;
+                });
+                
+                html += '</div>';
+            });
+            
+            return html;
+        }
+
+        // Auto-test on page load
+        window.onload = () => {
+            testAllData();
+        };
+    </script>
+</body>
+</html>

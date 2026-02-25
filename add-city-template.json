@@ -1,0 +1,48 @@
+{
+  "cityName": "YourCityName",
+  "hospitals": [
+    {
+      "id": "city1",
+      "name": "Hospital Name",
+      "address": "Full Address with Pincode",
+      "phone": "Phone Number",
+      "emergency": true,
+      "doctors": [
+        {
+          "name": "Dr. Name",
+          "specialty": "Specialty",
+          "timings": "9:00 AM – 1:00 PM",
+          "days": "Mon, Wed, Fri"
+        }
+      ]
+    }
+  ],
+  "bloodBanks": [
+    {
+      "id": "city-bb1",
+      "name": "Blood Bank Name",
+      "address": "Address",
+      "phone": "Phone Number",
+      "availability": {
+        "A+": true,
+        "A-": false,
+        "B+": true,
+        "B-": true,
+        "O+": true,
+        "O-": false,
+        "AB+": true,
+        "AB-": false
+      }
+    }
+  ],
+  "scanCenters": [
+    {
+      "id": "city-sc1",
+      "name": "Scan Center Name",
+      "address": "Address",
+      "phone": "Phone Number",
+      "scans": ["X-Ray", "CT Scan", "MRI", "Ultrasound"],
+      "timings": "7:00 AM – 9:00 PM"
+    }
+  ]
+}

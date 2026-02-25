@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test S3 Access</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        .test-box {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .loading { background: #fff3cd; color: #856404; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        button:hover { background: #0056b3; }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            max-height: 150px;
+            font-size: 11px;
+        }
+        .instructions {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Test S3 Bucket Access</h1>
+        <p>This will test if your S3 files are accessible and have CORS configured correctly.</p>
+        
+        <button onclick="runAllTests()">▶️ Run All Tests</button>
+        
+        <div class="test-box">
+            <h3>Test 1: cities.json</h3>
+            <div id="status1" class="status loading">Click "Run All Tests" to start</div>
+            <pre id="data1"></pre>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 2: hospitals.json</h3>
+            <div id="status2" class="status loading">Click "Run All Tests" to start</div>
+            <pre id="data2"></pre>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 3: bloodBanks.json</h3>
+            <div id="status3" class="status loading">Click "Run All Tests" to start</div>
+            <pre id="data3"></pre>
+        </div>
+        
+        <div class="test-box">
+            <h3>Test 4: scanCenters.json</h3>
+            <div id="status4" class="status loading">Click "Run All Tests" to start</div>
+            <pre id="data4"></pre>
+        </div>
+        
+        <div id="summary" class="instructions">
+            <strong>📋 Summary:</strong> Run tests to see results
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'https://familyhealth1.s3.us-east-1.amazonaws.com';
+        
+        async function testFile(filename, num) {
+            const statusEl = document.getElementById('status' + num);
+            const dataEl = document.getElementById('data' + num);
+            
+            statusEl.className = 'status loading';
+            statusEl.textContent = '⏳ Testing...';
+            dataEl.textContent = '';
+            
+            try {
+                const response = await fetch(`${BASE_URL}/${filename}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                statusEl.className = 'status success';
+                statusEl.textContent = `✅ SUCCESS - File accessible and valid JSON!`;
+                dataEl.textContent = JSON.stringify(data, null, 2).substring(0, 300) + '...';
+                
+                return { success: true, filename };
+            } catch (error) {
+                statusEl.className = 'status error';
+                
+                if (error.message.includes('403')) {
+                    statusEl.textContent = `❌ FAILED - 403 Forbidden`;
+                    dataEl.textContent = `Problem: Bucket policy not configured correctly.\n\nSolution:\n1. Go to AWS S3 Console\n2. Click familyhealth1 bucket\n3. Go to Permissions tab\n4. Add bucket policy (see STEP_BY_STEP_GUIDE.md)`;
+                } else if (error.message.includes('CORS')) {
+                    statusEl.textContent = `❌ FAILED - CORS Error`;
+                    dataEl.textContent = `Problem: CORS not configured on S3 bucket.\n\nSolution:\n1. Go to AWS S3 Console\n2. Click familyhealth1 bucket\n3. Go to Permissions tab\n4. Scroll to "Cross-origin resource sharing (CORS)"\n5. Add CORS configuration (see FIX_CORS.md)`;
+                } else if (error.message.includes('404')) {
+                    statusEl.textContent = `❌ FAILED - 404 Not Found`;
+                    dataEl.textContent = `Problem: File not found in S3 bucket.\n\nSolution:\n1. Check if file was uploaded correctly\n2. Verify file name is exactly: ${filename}\n3. Make sure file is in root of bucket, not in a folder`;
+                } else {
+                    statusEl.textContent = `❌ FAILED - ${error.message}`;
+                    dataEl.textContent = `Error: ${error.message}\n\nFull error:\n${error.stack || error}`;
+                }
+                
+                return { success: false, filename, error: error.message };
+            }
+        }
+        
+        async function runAllTests() {
+            const results = [];
+            
+            results.push(await testFile('cities.json', 1));
+            results.push(await testFile('hospitals.json', 2));
+            results.push(await testFile('bloodBanks.json', 3));
+            results.push(await testFile('scanCenters.json', 4));
+            
+            const summaryEl = document.getElementById('summary');
+            const passed = results.filter(r => r.success).length;
+            const failed = results.filter(r => !r.success).length;
+            
+            if (passed === 4) {
+                summaryEl.innerHTML = `
+                    <strong>🎉 ALL TESTS PASSED! (4/4)</strong><br><br>
+                    ✅ All files are accessible<br>
+                    ✅ CORS is configured correctly<br>
+                    ✅ Bucket policy is working<br><br>
+                    <strong>Your S3 setup is complete!</strong><br><br>
+                    If your app still doesn't work:<br>
+                    1. Make sure dev server is running (npm run dev)<br>
+                    2. Hard refresh browser: Ctrl+Shift+R<br>
+                    3. Check browser console for other errors (F12)
+                `;
+                summaryEl.style.background = '#d4edda';
+                summaryEl.style.borderColor = '#c3e6cb';
+            } else {
+                summaryEl.innerHTML = `
+                    <strong>⚠️ TESTS FAILED (${passed}/4 passed, ${failed}/4 failed)</strong><br><br>
+                    ${failed > 0 ? '❌ Some files are not accessible<br>' : ''}
+                    <br>
+                    <strong>What to do:</strong><br>
+                    1. Read the error messages above<br>
+                    2. Follow the solutions provided<br>
+                    3. Most common issues:<br>
+                    &nbsp;&nbsp;&nbsp;- CORS not configured → Follow FIX_CORS.md<br>
+                    &nbsp;&nbsp;&nbsp;- 403 Forbidden → Follow STEP_BY_STEP_GUIDE.md<br>
+                    &nbsp;&nbsp;&nbsp;- 404 Not Found → Re-upload files to S3<br>
+                    4. Run tests again after fixing
+                `;
+                summaryEl.style.background = '#f8d7da';
+                summaryEl.style.borderColor = '#f5c6cb';
+            }
+        }
+    </script>
+</body>
+</html>

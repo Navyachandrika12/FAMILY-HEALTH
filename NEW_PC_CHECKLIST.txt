@@ -1,0 +1,103 @@
+========================================
+SETUP PROJECT ON NEW PC - QUICK CHECKLIST
+========================================
+
+BEFORE YOU START:
+-----------------
+[ ] Node.js installed (v18 or higher)
+    Download: https://nodejs.org/
+    Check: Open terminal and run "node --version"
+
+[ ] Project folder copied to new PC
+    From: C:\Users\91630\OneDrive\Desktop\project AWS\family-health-hub
+    To: Any location on new PC
+
+========================================
+SETUP STEPS (5 MINUTES):
+========================================
+
+STEP 1: Open Project Folder
+----------------------------
+[ ] Open the project folder in VS Code or File Explorer
+[ ] Right-click in folder and select "Open in Terminal" or "Open Command Prompt here"
+
+STEP 2: Install Dependencies
+-----------------------------
+[ ] Run command: npm install
+[ ] Wait 2-5 minutes for installation to complete
+[ ] You should see "node_modules" folder created
+
+STEP 3: Create .env File
+-------------------------
+[ ] Create a new file named ".env" in project root
+[ ] Add this line to the file:
+    VITE_S3_BASE_URL=https://familyhealth1.s3.us-east-1.amazonaws.com
+[ ] Save the file
+
+STEP 4: Run the Project
+------------------------
+[ ] Run command: npm run dev
+[ ] Wait for "Local: http://localhost:5173" message
+[ ] Browser should open automatically
+[ ] If not, open browser and go to http://localhost:5173
+
+STEP 5: Verify Everything Works
+--------------------------------
+[ ] Homepage loads correctly
+[ ] Click "Hospitals" - should show hospitals list
+[ ] Click "Blood Banks" - should show blood banks
+[ ] Click "Scan Centers" - should show scan centers
+[ ] Click "Pharmacy Locator" - should show pharmacies
+[ ] Click "Book Appointment" - form should work
+[ ] No errors in browser console (Press F12 to check)
+
+========================================
+ALTERNATIVE: USE BATCH FILE
+========================================
+
+Instead of manual steps, you can run:
+[ ] Double-click "setup-new-pc.bat"
+[ ] Follow the on-screen instructions
+[ ] Script will do everything automatically
+
+========================================
+TROUBLESHOOTING:
+========================================
+
+Problem: "npm is not recognized"
+Solution: Install Node.js from https://nodejs.org/
+
+Problem: Installation fails
+Solution: Run "npm cache clean --force" then try again
+
+Problem: Port already in use
+Solution: App will use next available port (5174, 5175, etc.)
+
+Problem: Data not loading
+Solution: Check .env file exists and has correct S3 URL
+
+Problem: Blank page
+Solution: Hard refresh browser (Ctrl+Shift+R)
+
+========================================
+NEED HELP?
+========================================
+
+Read detailed guide: SETUP_ON_NEW_PC.md
+
+Check these files for more info:
+- README.md - Project overview
+- AWS_DEPLOYMENT.md - AWS S3 setup
+- package.json - Dependencies list
+
+========================================
+SUCCESS!
+========================================
+
+Once everything is working:
+[ ] You can edit code and see live changes
+[ ] All features work the same as original PC
+[ ] Data loads from AWS S3
+[ ] Ready for development!
+
+========================================
